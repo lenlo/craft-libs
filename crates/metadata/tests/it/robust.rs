@@ -45,6 +45,9 @@ proptest! {
             let read = craft_metadata::jpeg_segments(&out);
             prop_assert_eq!(read.xmp.as_deref(), Some("<x:xmpmeta/>"));
         }
+        if let Ok(xmp) = craft_metadata::JpegXmp::read(&data) {
+            let _ = xmp.write_into(&data);
+        }
     }
 
     #[test]

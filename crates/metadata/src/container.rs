@@ -342,7 +342,7 @@ fn attach_extension(out: &mut Embedded, b: &[u8], mut ext: Vec<(u32, Vec<u8>)>, 
 }
 
 /// Most bytes an Extended XMP packet may have, and most chunks it may be split into.
-const MAX_EXTENDED_XMP_BYTES: usize = 16 * 1024 * 1024;
+pub(crate) const MAX_EXTENDED_XMP_BYTES: usize = 16 * 1024 * 1024;
 const MAX_EXTENDED_XMP_CHUNKS: usize = 4096;
 
 /// The Extended XMP packet of a JPEG for `guid` (upper-case hex, from the standard packet's

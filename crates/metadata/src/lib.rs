@@ -14,7 +14,8 @@
 //!   JPEG XL ([`jxl`]) files.
 //!   [`extract`] does all of the above for a whole file. [`mpf`] reads and writes the Multi-Picture
 //!   index of a JPEG that carries further images, such as a gain map.
-//!   [`replace_jpeg_xmp`] puts a new XMP packet into a JPEG and changes no other byte.
+//!   [`replace_jpeg_xmp`] and [`JpegXmp`] write a JPEG's XMP, Extended XMP included, and change no
+//!   other byte.
 //! - [`edit`]: byte-preserving Exif and XMP edits for export (Orientation, resolution, thumbnail).
 //!
 //! HEIF, PSD and MRW files are read by their own crates. Put the blocks they return into an
@@ -48,7 +49,7 @@ pub use fuji::{FujiRecipe, FujiRow, might_hold_fuji_recipe, read_recipe_file, re
 pub use geom::{Orientation, Point, Rect};
 pub use gpx::{GpxError, Match, TrackPoint, Tracklog, parse_gpx};
 pub use iptc::parse_iptc;
-pub use jpeg_xmp::{JpegXmpError, MAX_JPEG_SEGMENTS, MAX_JPEG_XMP_BYTES, replace_jpeg_xmp};
+pub use jpeg_xmp::{JpegXmp, JpegXmpError, MAX_JPEG_SEGMENTS, MAX_JPEG_XMP_BYTES, XmpPart, XmpPlacement, replace_jpeg_xmp};
 pub use tags::{TagRow, file_tag_rows, tag_rows};
 pub use xmp::{
     CRS_NS, XmpData, XmpError, XmpNamespace, XmpValue, XmpWrite, parse_gps_position, parse_xmp, parse_xmp_with, write_xmp, write_xmp_with,

@@ -37,7 +37,7 @@ pub struct MergeRules<'a> {
     pub namespaces: &'a [XmpNamespace<'a>],
 }
 
-fn listed(list: &[&str], name: &str) -> bool {
+pub(crate) fn listed(list: &[&str], name: &str) -> bool {
     list.iter().any(|p| match p.strip_suffix('*') {
         Some(ns) => name.starts_with(ns),
         None => *p == name,
@@ -223,6 +223,23 @@ fn line_start(s: &str, start: usize) -> usize {
 /// `rules` (see the module docs). Fails — and the caller must not overwrite `existing` blindly —
 /// when `existing` isn't a well-formed XMP packet.
 pub fn merge_xmp(existing: &str, fresh: &str, rules: MergeRules) -> Result<String, XmpError> {
+    merge_xmp_taking(existing, fresh, rules, &|_| true)
+}
+
+/// The top-level property names of a packet's descriptions (canonical `prefix:name`), in both
+/// attribute and element form.
+pub(crate) fn property_names(packet: &str, extra: &[XmpNamespace]) -> Result<BTreeSet<String>, XmpError> {
+    let scanned = scan(packet.strip_prefix('\u{feff}').unwrap_or(packet), extra)?;
+    Ok(scanned
+        .descs
+        .iter()
+        .flat_map(|d| d.attrs.iter().filter(|a| !is_meta_attr(&a.name)).map(|a| a.name.clone()).chain(d.props.iter().map(|p| p.name.clone())))
+        .collect())
+}
+
+/// [`merge_xmp`] writing only the fresh properties `take` accepts; owned properties are still
+/// removed from `existing` whether taken or not.
+pub(crate) fn merge_xmp_taking(existing: &str, fresh: &str, rules: MergeRules, take: &dyn Fn(&str) -> bool) -> Result<String, XmpError> {
     let (bom, old) = match existing.strip_prefix('\u{feff}') {
         Some(rest) => ("\u{feff}", rest),
         None => ("", existing),
@@ -236,7 +253,7 @@ pub fn merge_xmp(existing: &str, fresh: &str, rules: MergeRules) -> Result<Strin
     let fresh_desc = new.descs.first().ok_or_else(|| XmpError::Xml("the new packet has no rdf:Description".into()))?;
     let fresh_names: BTreeSet<&str> = fresh_desc.props.iter().map(|p| p.name.as_str()).collect();
     let remove = |name: &str| listed(rules.owned, name) || (listed(rules.owned_if_present, name) && fresh_names.contains(name));
-    let write = |name: &str| listed(rules.owned, name) || listed(rules.owned_if_present, name);
+    let write = |name: &str| (listed(rules.owned, name) || listed(rules.owned_if_present, name)) && take(name);
 
     // edits on `old`: (start, end, replacement), applied back to front
     let mut edits: Vec<(usize, usize, String)> = Vec::new();

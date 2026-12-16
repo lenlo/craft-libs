@@ -14,6 +14,8 @@ workspace = true
 craft-tiff = { workspace = true }
 serde = { workspace = true }
 quick-xml = "0.41"
+# the GUID of Extended XMP in JPEG
+md5 = { workspace = true }
 chrono = { workspace = true }
 # JPEG XL `brob` metadata boxes
 brotli-decompressor = { version = "6", default-features = false, features = ["std"] }
