@@ -4,6 +4,7 @@ mod edit_cleanup;
 mod edit_orientation;
 mod edit_pixel_size;
 mod edit_resolution;
+mod jpeg_xmp;
 mod robust;
 
 mod ifd0_orientation_compat;

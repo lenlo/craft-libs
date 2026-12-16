@@ -33,6 +33,20 @@ proptest! {
         let _ = parse_iptc(&data);
     }
 
+    /// Replacing the XMP of random bytes behind a JPEG header never panics, and a replacement that
+    /// succeeds reads back as the packet written.
+    #[test]
+    fn random_jpeg_xmp_replacement_never_panics(mut data in proptest::collection::vec(any::<u8>(), 0..600), segment in 0u8..4) {
+        let head = [0xff, 0xd8, 0xff, 0xe0 + segment];
+        if data.len() >= head.len() {
+            data[..head.len()].copy_from_slice(&head);
+        }
+        if let Ok(out) = craft_metadata::replace_jpeg_xmp(&data, "<x:xmpmeta/>") {
+            let read = craft_metadata::jpeg_segments(&out);
+            prop_assert_eq!(read.xmp.as_deref(), Some("<x:xmpmeta/>"));
+        }
+    }
+
     #[test]
     fn random_text_xmp_never_panics(s in ".{0,400}") {
         let _ = parse_xmp(&s);

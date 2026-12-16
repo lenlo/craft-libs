@@ -23,7 +23,7 @@ pub const REPRESENTATIVE: u32 = 1 << 29;
 /// Most index entries read or written, the primary image's included.
 pub const MAX_ENTRIES: usize = 16;
 
-const SIGNATURE: &[u8] = b"MPF\0";
+pub(crate) const SIGNATURE: &[u8] = b"MPF\0";
 const MP_ENTRY: u16 = 0xB002;
 /// Bytes from the byte-order field to the first entry: TIFF header, entry count, three IFD
 /// entries, next-IFD offset.
@@ -68,6 +68,14 @@ impl std::error::Error for MpfError {}
 /// The marker segments before the first scan: `(marker, payload start, payload end)`. `None` when
 /// the walk meets something that is not a marker or a segment that runs past the input.
 fn segments(b: &[u8]) -> Option<Vec<(u8, usize, usize)>> {
+    segments_to_scan(b).map(|(segments, _)| segments)
+}
+
+/// `(marker, payload start, payload end)` for each marker segment, in file order.
+pub(crate) type Segments = Vec<(u8, usize, usize)>;
+
+/// [`segments`], and whether the walk stopped at SOS (rather than EOI).
+pub(crate) fn segments_to_scan(b: &[u8]) -> Option<(Segments, bool)> {
     if !b.starts_with(&[0xff, 0xd8]) {
         return None;
     }
@@ -83,7 +91,7 @@ fn segments(b: &[u8]) -> Option<Vec<(u8, usize, usize)>> {
             continue;
         }
         if marker == 0xda || marker == 0xd9 {
-            return Some(out);
+            return Some((out, marker == 0xda));
         }
         if (0xd0..=0xd7).contains(&marker) || marker == 0x01 {
             i += 2;
